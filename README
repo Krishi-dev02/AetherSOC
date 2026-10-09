@@ -1,0 +1,44 @@
+# AetherSOC
+
+A fully **local** AI-powered Security Operations Center (SOC) that runs natively on Apple Silicon.
+
+No cloud. No data leaves your machine. Privacy-first by design.
+
+---
+
+## Features
+
+- Real-time security alert dashboard
+- Local LLM triage using **Ollama + Llama 3.2**
+- Automatic **MITRE ATT&CK** technique mapping
+- Severity classification (Critical / High / Medium / Low)
+- AI-generated plain-English explanation of every alert
+- Beautiful responsive dark glassmorphism UI
+- Built and optimized for **Apple Silicon (M-series)**
+
+---
+
+## Tech Stack
+
+| Layer       | Technology                          |
+|-------------|-------------------------------------|
+| Backend     | FastAPI + SQLite                    |
+| AI Engine   | Ollama (Llama 3.2)                  |
+| Frontend    | React + Vite + Tailwind CSS         |
+| Charts      | Recharts                            |
+| Platform    | Native Apple Silicon support        |
+
+---
+
+## How to Run
+
+### Prerequisites
+- macOS (Apple Silicon recommended)
+- [Ollama](https://ollama.com)
+- Python 3.12+
+- Node.js
+
+### 1. Start Ollama
+```bash
+ollama serve
+ollama pull llama3.2:3b
