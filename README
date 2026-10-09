@@ -42,3 +42,36 @@ No cloud. No data leaves your machine. Privacy-first by design.
 ```bash
 ollama serve
 ollama pull llama3.2:3b
+
+
+2. Backend
+Bashcd backend
+python -m venv venv
+source venv/bin/activate
+pip install fastapi uvicorn sqlalchemy pydantic httpx
+python -m uvicorn main:app --reload --port 8000
+
+
+
+3. Frontend
+Bashcd frontend
+npm install
+npm run dev
+Open: http://localhost:5173
+
+Why this project?
+This project demonstrates practical understanding of:
+
+SOC workflows & alert triage
+Detection engineering concepts
+Responsible use of local AI
+Full-stack development
+Building production-looking security tools
+
+
+Author
+Krishi
+
+Aspiring Cybersecurity Professional
+
+GitHub: Krishi-dev02
