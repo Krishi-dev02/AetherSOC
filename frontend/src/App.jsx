@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
-import { 
-  Shield, AlertTriangle, Activity, Zap, 
-  RefreshCw, Brain, Search 
+import {
+  Shield, AlertTriangle, Activity, Zap,
+  RefreshCw, Brain, Search, Play, Square, Plus, Trash2
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 
@@ -23,6 +23,12 @@ function App() {
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
 
+  // demo mode
+  const [demo, setDemo] = useState({ running: false, created: 0 })
+  const [demoBusy, setDemoBusy] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const lastCreated = useRef(0)
+
   const fetchData = async () => {
     try {
       const [a, s] = await Promise.all([
@@ -42,6 +48,25 @@ function App() {
     return () => clearInterval(interval)
   }, [])
 
+  // Check demo status every 3 seconds. While demo mode runs, refresh the alerts as soon as a new one is added.
+  useEffect(() => {
+    const poll = async () => {
+      try {
+        const { data } = await axios.get(`${API}/demo/status`)
+        setDemo(data)
+        if (data.created !== lastCreated.current) {
+          lastCreated.current = data.created
+          fetchData()
+        }
+      } catch (e) {
+        // backend offline: the main refresh already logs the error
+      }
+    }
+    poll()
+    const interval = setInterval(poll, 3000)
+    return () => clearInterval(interval)
+  }, [])
+
   const triageAlert = async (id) => {
     setLoading(true)
     try {
@@ -54,13 +79,51 @@ function App() {
   }
 
   const simulate = async () => {
-    await axios.post(`${API}/simulate`)
-    fetchData()
+    try {
+      await axios.post(`${API}/simulate`)
+      fetchData()
+    } catch (e) {
+      alert('Could not reach the backend. Is it running on port 8000?')
+    }
+  }
+
+  const demoAction = async (path) => {
+    setDemoBusy(true)
+    try {
+      const { data } = await axios.post(`${API}${path}`)
+      if (data && 'running' in data) setDemo(data)
+      await fetchData()
+    } catch (e) {
+      alert('Demo action failed. Is the backend running on port 8000?')
+    }
+    setDemoBusy(false)
+  }
+
+  const triageAll = async () => {
+    setLoading(true)
+    try {
+      const { data } = await axios.post(`${API}/alerts/triage-all?limit=10`)
+      await fetchData()
+      if (data.failed > 0) alert(`${data.failed} alert(s) could not be triaged. Make sure Ollama is running.`)
+    } catch (e) {
+      alert('Triage failed. Make sure Ollama is running.')
+    }
+    setLoading(false)
+  }
+
+  const clearAll = async () => {
+    if (!confirmClear) {
+      setConfirmClear(true)
+      setTimeout(() => setConfirmClear(false), 4000)
+      return
+    }
+    setConfirmClear(false)
+    await demoAction('/demo/clear?confirm=true')
   }
 
   const filtered = alerts.filter(a => {
     const matchFilter = filter === 'all' || a.severity === filter || a.status === filter
-    const matchSearch = !search || 
+    const matchSearch = !search ||
       a.signature?.toLowerCase().includes(search.toLowerCase()) ||
       a.source_ip?.includes(search)
     return matchFilter && matchSearch
@@ -82,7 +145,7 @@ function App() {
               <Shield className="w-6 h-6 text-indigo-400" />
             </div>
             <div>
-              <h1 className="text-xl font-bold">LocalAI-SOC</h1>
+              <h1 className="text-xl font-bold">AetherSOC</h1>
               <p className="text-xs text-gray-400">Apple Silicon • Local AI Triage</p>
             </div>
           </div>
@@ -90,7 +153,7 @@ function App() {
             <button onClick={simulate} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 transition text-sm font-medium">
               <Zap className="w-4 h-4" /> Simulate Alert
             </button>
-            <button onClick={fetchData} className="p-2 rounded-lg glass hover:bg-white/5 transition">
+            <button onClick={fetchData} aria-label="Refresh" className="p-2 rounded-lg glass hover:bg-white/5 transition">
               <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
@@ -98,6 +161,59 @@ function App() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <section className="glass rounded-2xl p-4" aria-label="Demo mode">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="mr-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-gray-300">
+              Demo mode
+              <span className={`inline-block w-2 h-2 rounded-full ${demo.running ? 'bg-emerald-400 animate-pulse' : 'bg-gray-600'}`} />
+            </h2>
+
+            {demo.running ? (
+              <button
+                onClick={() => demoAction('/demo/stop')}
+                disabled={demoBusy}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600/80 hover:bg-red-500 transition text-sm font-medium disabled:opacity-50"
+              >
+                <Square className="w-4 h-4" /> Stop demo
+              </button>
+            ) : (
+              <button
+                onClick={() => demoAction('/demo/start?interval=4&auto_triage=true')}
+                disabled={demoBusy}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 transition text-sm font-medium disabled:opacity-50"
+              >
+                <Play className="w-4 h-4" /> Start demo
+              </button>
+            )}
+
+            <button
+              onClick={() => demoAction('/demo/burst?count=5')}
+              disabled={demoBusy}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg glass hover:bg-white/5 transition text-sm font-medium disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" /> Add 5 alerts
+            </button>
+            <button
+              onClick={triageAll}
+              disabled={loading}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg glass hover:bg-white/5 transition text-sm font-medium disabled:opacity-50"
+            >
+              <Brain className="w-4 h-4" /> {loading ? 'Working...' : 'Triage all new'}
+            </button>
+            <button
+              onClick={clearAll}
+              disabled={demoBusy}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition text-sm font-medium disabled:opacity-50 ${confirmClear ? 'bg-red-600 hover:bg-red-500' : 'glass hover:bg-white/5'}`}
+            >
+              <Trash2 className="w-4 h-4" /> {confirmClear ? 'Click again to delete all' : 'Clear all'}
+            </button>
+
+            {demo.running && (
+              <span className="text-xs text-gray-400">{demo.created} alerts added this run</span>
+            )}
+          </div>
+        </section>
+
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {[
             { label: 'Total Alerts', value: stats.total || 0, icon: Activity, color: 'text-blue-400' },
