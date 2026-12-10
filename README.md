@@ -158,8 +158,8 @@ AetherSOC/
 
 - [x] Demo mode with simulated attack alerts
 - [x] Automated tests and CI
-- [ ] Docker Compose setup
-- [ ] Real log ingestion (syslog, Suricata, Wazuh)
+- [x] Docker Compose setup
+- [x] Real log ingestion (syslog, Suricata, Wazuh)
 - [ ] Exportable incident reports
 - [ ] Testing on Linux and Windows
 
