@@ -1,0 +1,46 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      # Ollama runs on your Mac (not in a container) so it can use Apple Silicon.
+      OLLAMA_URL: http://host.docker.internal:11434/api/generate
+      AETHERSOC_MODEL: llama3.2:3b
+      AETHERSOC_DB_URL: sqlite:////data/localai_soc.db
+    volumes:
+      - soc-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Real log ingestion. Off by default; start with:
+  #   docker compose --profile ingest up --build
+  ingestion:
+    build: ./ingestion
+    profiles: ["ingest"]
+    depends_on:
+      - backend
+    environment:
+      AETHERSOC_API: http://backend:8000
+      SURICATA_EVE: /logs/suricata/eve.json
+      WAZUH_ALERTS: /logs/wazuh/alerts.json
+      SYSLOG_PORT: "5514"
+      AUTO_TRIAGE: "true"
+      TRIAGE_INTERVAL: "30"
+    ports:
+      - "5514:5514/udp"
+    volumes:
+      - ./logs:/logs:ro
+    restart: unless-stopped
+
+volumes:
+  soc-data:

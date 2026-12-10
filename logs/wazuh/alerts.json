@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-10T21:01:00.000+0530","rule":{"id":"5710","level":10,"description":"sshd: attempt to login using a non-existent user"},"agent":{"name":"web-01"},"data":{"srcip":"203.0.113.20"},"full_log":"Dec 10 21:01:00 web-01 sshd[900]: Failed password for invalid user admin from 203.0.113.20 port 40022 ssh2"}
+{"timestamp":"2026-12-10T21:01:30.000+0530","rule":{"id":"100200","level":13,"description":"Possible ransomware: mass file rename detected","mitre":{"id":["T1486"]}},"agent":{"name":"file-srv-02"},"full_log":"Mass file rename detected under /srv/share"}
