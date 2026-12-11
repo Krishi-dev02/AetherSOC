@@ -1,8 +1,11 @@
+import hmac
+import json
+import os
 import random
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -10,10 +13,12 @@ from sqlalchemy.orm import Session
 from ai_triage import apply_triage_result, triage_alert
 from database import Base, SessionLocal, engine
 from demo import DemoRunner, make_demo_alert
+from ingest import IngestManager, ingest_events, parse_suricata, parse_syslog, parse_wazuh
 from models import Alert
 
 Base.metadata.create_all(bind=engine)
 demo_runner = DemoRunner()
+ingest_manager = IngestManager()
 
 SAMPLE_ALERTS = [
     {"source_ip": "185.220.101.45", "dest_ip": "192.168.1.10", "signature": "ET TROJAN Possible Cobalt Strike Beacon", "category": "Malware", "raw": "C2 communication detected to known bad domain"},
@@ -34,7 +39,9 @@ async def lifespan(app: FastAPI):
             db.commit()
     finally:
         db.close()
+    await ingest_manager.start()
     yield
+    await ingest_manager.stop()
     await demo_runner.stop()
 
 
@@ -172,3 +179,65 @@ def demo_clear(confirm: bool = False, db: Session = Depends(get_db)):
     deleted = db.query(Alert).delete()
     db.commit()
     return {"deleted": deleted}
+
+
+# ---------- real log ingestion ----------
+def _check_token(request: Request):
+    token = os.getenv("AETHERSOC_INGEST_TOKEN")
+    if token and not hmac.compare_digest(request.headers.get("x-ingest-token", ""), token):
+        raise HTTPException(401, "Missing or invalid X-Ingest-Token header")
+
+
+async def _body_text(request: Request) -> str:
+    body = await request.body()
+    if len(body) > 1_000_000:
+        raise HTTPException(413, "Body too large (1 MB max)")
+    return body.decode("utf-8", "replace")
+
+
+def _json_items(text: str) -> list:
+    """Accept one JSON object, a JSON array, or newline-delimited JSON (the format of eve.json)."""
+    text = text.strip()
+    try:
+        data = json.loads(text)
+        items = data if isinstance(data, list) else [data]
+    except ValueError:
+        items = []
+        for line in text.splitlines():
+            if line.strip():
+                try:
+                    items.append(json.loads(line))
+                except ValueError:
+                    items.append(None)
+    if len(items) > 500:
+        raise HTTPException(413, "Send at most 500 events per request")
+    return items
+
+
+@app.get("/api/ingest/status")
+def ingest_status():
+    return ingest_manager.status()
+
+
+@app.post("/api/ingest/suricata")
+async def ingest_suricata(request: Request):
+    """Send Suricata EVE JSON events. Only events with event_type=alert become alerts."""
+    _check_token(request)
+    return ingest_events(parse_suricata, _json_items(await _body_text(request)))
+
+
+@app.post("/api/ingest/wazuh")
+async def ingest_wazuh(request: Request):
+    """Send Wazuh alerts (alerts.json format)."""
+    _check_token(request)
+    return ingest_events(parse_wazuh, _json_items(await _body_text(request)))
+
+
+@app.post("/api/ingest/syslog")
+async def ingest_syslog(request: Request):
+    """Send plain syslog lines, one per line."""
+    _check_token(request)
+    lines = (await _body_text(request)).splitlines()
+    if len(lines) > 500:
+        raise HTTPException(413, "Send at most 500 lines per request")
+    return ingest_events(parse_syslog, lines)
