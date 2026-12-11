@@ -1,46 +1,48 @@
+name: aethersoc
+
 services:
   backend:
     build: ./backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"        # API
+      - "127.0.0.1:5514:5514/udp"    # syslog listener (change 127.0.0.1 to 0.0.0.0 to accept logs from other machines)
     environment:
-      # Ollama runs on your Mac (not in a container) so it can use Apple Silicon.
-      OLLAMA_URL: http://host.docker.internal:11434/api/generate
-      AETHERSOC_MODEL: llama3.2:3b
-      AETHERSOC_DB_URL: sqlite:////data/localai_soc.db
-    volumes:
-      - soc-data:/data
+      # Default: use the Ollama app running on your computer (fastest on a Mac).
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/api/generate}
+      AETHERSOC_MODEL: ${AETHERSOC_MODEL:-llama3.2:3b}
+      AETHERSOC_DB_URL: sqlite:////data/aethersoc.db
+      AETHERSOC_SYSLOG_PORT: "5514"
+      AETHERSOC_SYSLOG_HOST: 0.0.0.0
+      AETHERSOC_SURICATA_EVE: /logs/suricata/eve.json
+      AETHERSOC_WAZUH_ALERTS: /logs/wazuh/alerts.json
+      AETHERSOC_INGEST_TOKEN: ${AETHERSOC_INGEST_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    restart: unless-stopped
+    volumes:
+      - aethersoc_data:/data
+      - ./logs:/logs:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/stats')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   frontend:
     build: ./frontend
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     depends_on:
-      - backend
-    restart: unless-stopped
+      backend:
+        condition: service_healthy
 
-  # Real log ingestion. Off by default; start with:
-  #   docker compose --profile ingest up --build
-  ingestion:
-    build: ./ingestion
-    profiles: ["ingest"]
-    depends_on:
-      - backend
-    environment:
-      AETHERSOC_API: http://backend:8000
-      SURICATA_EVE: /logs/suricata/eve.json
-      WAZUH_ALERTS: /logs/wazuh/alerts.json
-      SYSLOG_PORT: "5514"
-      AUTO_TRIAGE: "true"
-      TRIAGE_INTERVAL: "30"
-    ports:
-      - "5514:5514/udp"
+  # Optional: run Ollama in Docker too (slower on a Mac, no GPU).
+  # Start with:  OLLAMA_URL=http://ollama:11434/api/generate docker compose --profile ollama up --build
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
     volumes:
-      - ./logs:/logs:ro
-    restart: unless-stopped
+      - ollama_data:/root/.ollama
 
 volumes:
-  soc-data:
+  aethersoc_data:
+  ollama_data:

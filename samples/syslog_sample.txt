@@ -1,0 +1,4 @@
+<38>Dec  9 10:21:03 web-01 sshd[2301]: Failed password for root from 203.0.113.47 port 40122 ssh2
+<85>Dec  9 10:21:09 web-01 sudo:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/bin/bash
+<36>Dec  9 10:21:15 vpn-gw openvpn[991]: TLS Error: TLS handshake failed from 198.51.100.8
+<4>Dec  9 10:21:20 fw-01 kernel: [UFW BLOCK] IN=eth0 SRC=203.0.113.90 DST=192.168.1.5 PROTO=TCP DPT=3389
