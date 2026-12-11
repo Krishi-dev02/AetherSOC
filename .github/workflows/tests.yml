@@ -16,3 +16,26 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all images
+        run: docker compose build
+      - name: Start the backend
+        run: docker compose up -d backend
+      - name: Wait until it answers
+        run: |
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/stats && break || sleep 2; done
+          curl -sf http://127.0.0.1:8000/api/stats
+      - name: Ingest sample Suricata alerts
+        run: |
+          curl -sf -X POST http://127.0.0.1:8000/api/ingest/suricata --data-binary @samples/eve_sample.json | tee out.json
+          grep -q '"created":3' out.json
+      - name: Show backend logs
+        if: always()
+        run: docker compose logs backend
+      - name: Stop
+        if: always()
+        run: docker compose down -v
