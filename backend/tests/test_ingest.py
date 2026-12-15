@@ -1,6 +1,7 @@
 import asyncio
 import json
 import socket
+import sys
 import time
 
 import pytest
@@ -161,6 +162,7 @@ def test_udp_syslog_listener(monkeypatch):
         assert c.get("/api/ingest/status").json()["sources"][0]["listen"] == f"127.0.0.1:{port}"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows lets UDP sockets share a port differently")
 def test_busy_syslog_port_does_not_crash_startup(monkeypatch):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as hog:
         hog.bind(("127.0.0.1", 0)); port = hog.getsockname()[1]
