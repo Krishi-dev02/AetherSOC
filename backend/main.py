@@ -15,6 +15,8 @@ from database import Base, SessionLocal, engine
 from demo import DemoRunner, make_demo_alert
 from ingest import IngestManager, ingest_events, parse_suricata, parse_syslog, parse_wazuh
 from models import Alert
+from reports import router as reports_router
+from review import Review, router as review_router
 
 Base.metadata.create_all(bind=engine)
 demo_runner = DemoRunner()
@@ -46,6 +48,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="AetherSOC", version="1.1", lifespan=lifespan)
+
+app.include_router(reports_router)
+app.include_router(review_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -177,6 +182,7 @@ def demo_clear(confirm: bool = False, db: Session = Depends(get_db)):
     if not confirm:
         raise HTTPException(400, "Add ?confirm=true to delete every alert.")
     deleted = db.query(Alert).delete()
+    db.query(Review).delete()
     db.commit()
     return {"deleted": deleted}
 

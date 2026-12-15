@@ -183,7 +183,7 @@ class IngestManager:
             try:
                 self.transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(SyslogProtocol, local_addr=(host, int(port)))
                 self.sources.append({"type": "syslog", "mode": "udp", "listen": f"{host}:{port}"})
-            except OSError as e:
+            except (OSError, NotImplementedError) as e:
                 self.sources.append({"type": "syslog", "mode": "udp", "error": str(e)})
 
     async def stop(self):
