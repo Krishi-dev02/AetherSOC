@@ -3,8 +3,9 @@ on: [push, pull_request]
 jobs:
   backend:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -33,6 +34,10 @@ jobs:
         run: |
           curl -sf -X POST http://127.0.0.1:8000/api/ingest/suricata --data-binary @samples/eve_sample.json | tee out.json
           grep -q '"created":3' out.json
+      - name: Reports and blind review respond
+        run: |
+          curl -sf "http://127.0.0.1:8000/api/reports/summary?format=json"
+          curl -sf http://127.0.0.1:8000/api/review/next
       - name: Show backend logs
         if: always()
         run: docker compose logs backend
