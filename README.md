@@ -456,3 +456,12 @@ AetherSOC is a learning and portfolio project, not a replacement for a productio
 ## License
 
 MIT. Built by [Krishi](https://github.com/Krishi-dev02).
+
+## Who this is for
+
+- SOC analysts and students who want to practice alert triage locally
+- Anyone who wants LLM help with security alerts without sending logs to the cloud
+
+## Related projects
+
+More security tools by the same author: [SilverTongue](https://github.com/Krishi-dev02/Silvertongue) (LLM security lab), [VulnLens](https://github.com/Krishi-dev02/vulnlens) (web vulnerability scanner), [LogSentry](https://github.com/Krishi-dev02/logsentry) (SSH attack detection).
