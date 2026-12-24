@@ -465,3 +465,7 @@ MIT. Built by [Krishi](https://github.com/Krishi-dev02).
 ## Related projects
 
 More security tools by the same author: [SilverTongue](https://github.com/Krishi-dev02/Silvertongue) (LLM security lab), [VulnLens](https://github.com/Krishi-dev02/vulnlens) (web vulnerability scanner), [LogSentry](https://github.com/Krishi-dev02/logsentry) (SSH attack detection).
+
+## Educational use
+
+Built to learn how a security operations workflow can triage alerts locally. Use it for study and defensive experimentation on your own data.
