@@ -469,3 +469,13 @@ More security tools by the same author: [SilverTongue](https://github.com/Krishi
 ## Educational use
 
 Built to learn how a security operations workflow can triage alerts locally. Use it for study and defensive experimentation on your own data.
+
+## First run checklist
+
+1. Ollama is open and `ollama pull llama3.2:3b` has finished.
+2. `docker compose up --build` is running and the dashboard loads at <http://localhost:5173>.
+3. Click **Start demo** — fake alerts should appear and get triaged with a severity, MITRE technique and plain-English explanation.
+4. Try **Blind review** on one alert to compare your call with the model's.
+5. Export a summary report from the **Reports** panel to see the incident-report flow end to end.
+
+If alerts stay "New", Ollama is usually not running or the model is missing — see Troubleshooting above. AetherSOC is built and tested on macOS (Apple Silicon); Linux and Windows testing is still on the roadmap.
